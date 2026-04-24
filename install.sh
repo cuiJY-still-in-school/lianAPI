@@ -298,7 +298,8 @@ connect_openclaw() {
     log_info "Connecting to OpenClaw..."
 
     local openclaw_dir="${HOME}/.openclaw/skills"
-    local lian_skill_src="${CONFIG_DIR}/../lianAPI/skills/lian-api"
+    local lian_skill_src="${CONFIG_DIR}/skills/lian-api"
+    local lian_bin="${INSTALL_DIR}/${LIAN_BINARY}"
 
     if [[ ! -d "$openclaw_dir" ]]; then
         log_warn "OpenClaw not found at $openclaw_dir"
@@ -307,8 +308,23 @@ connect_openclaw() {
     fi
 
     if [[ ! -d "$lian_skill_src" ]]; then
+        if [[ -f "$lian_bin" ]]; then
+            local lian_dir=$(dirname "$lian_bin")
+            if [[ -d "$lian_dir/skills/lian-api" ]]; then
+                lian_skill_src="$lian_dir/skills/lian-api"
+            fi
+        fi
+    fi
+
+    if [[ ! -d "$lian_skill_src" ]]; then
         log_warn "lianAPI skill not found"
+        log_info "Please ensure lianAPI is installed correctly"
         return 1
+    fi
+
+    mkdir -p "${CONFIG_DIR}/skills"
+    if [[ ! -L "${lian_skill_src}" ]]; then
+        cp -r "$lian_skill_src" "${CONFIG_DIR}/skills/"
     fi
 
     local target_dir="${openclaw_dir}/lian-api"
@@ -316,7 +332,7 @@ connect_openclaw() {
         rm -rf "$target_dir"
     fi
 
-    ln -s "$lian_skill_src" "$target_dir"
+    ln -s "${CONFIG_DIR}/skills/lian-api" "$target_dir"
     log_success "Connected to OpenClaw!"
     log_info "Restart OpenClaw to use lianAPI skill"
 }
@@ -340,13 +356,11 @@ connect_opencode() {
     local config_json=$(cat << EOF
 {
   "mcp": {
-    "servers": {
-      "lian": {
-        "type": "local",
-        "command": ["${lian_bin}", "mcp"],
-        "environment": {},
-        "enabled": true
-      }
+    "lian": {
+      "type": "local",
+      "command": ["${lian_bin}", "mcp"],
+      "environment": {},
+      "enabled": true
     }
   }
 }
@@ -356,6 +370,7 @@ EOF
     echo "$config_json" > "$opencode_config"
     log_success "Connected to OpenCode!"
     log_info "Run 'opencode mcp list' to verify"
+    log_info "Available tools: quicksudo.Execute, quicksudo.VerifyKey, etc."
 }
 
 main() {

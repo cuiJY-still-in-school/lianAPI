@@ -79,20 +79,61 @@ func (s *Server) Run() error {
 }
 
 func (s *Server) handleRequest(req *JSONRPCRequest) *JSONRPCResponse {
-	method := strings.Split(req.Method, "_")
-	if len(method) < 2 {
+	switch req.Method {
+	case "ping":
+		return &JSONRPCResponse{
+			JSONRPC: "2.0",
+			Result:  map[string]interface{}{},
+			ID:      req.ID,
+		}
+	case "initialize":
+		return &JSONRPCResponse{
+			JSONRPC: "2.0",
+			Result: map[string]interface{}{
+				"protocolVersion": "2024-11-05",
+				"capabilities": map[string]interface{}{
+					"tools": map[string]interface{}{},
+				},
+				"serverInfo": map[string]interface{}{
+					"name":    "lianAPI",
+					"version": "1.0.0",
+				},
+			},
+			ID: req.ID,
+		}
+	case "notifications/initialized":
+		return &JSONRPCResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+		}
+	}
+
+	var resource, action string
+
+	if strings.Contains(req.Method, "/") {
+		parts := strings.Split(req.Method, "/")
+		if len(parts) >= 2 {
+			resource = parts[0]
+			action = strings.Join(parts[1:], "_")
+		}
+	} else if strings.Contains(req.Method, "_") {
+		parts := strings.Split(req.Method, "_")
+		if len(parts) >= 2 {
+			resource = parts[0]
+			action = strings.Join(parts[1:], "_")
+		}
+	}
+
+	if resource == "" || action == "" {
 		return &JSONRPCResponse{
 			JSONRPC: "2.0",
 			Error: &RPCError{
 				Code:    -32601,
-				Message: "Method not found",
+				Message: "Method not found: " + req.Method,
 			},
 			ID: req.ID,
 		}
 	}
-
-	resource := method[0]
-	action := method[1]
 
 	switch resource {
 	case "plugin":
@@ -201,14 +242,15 @@ func (s *Server) handleTools(action string, params json.RawMessage, id interface
 		var tools []map[string]interface{}
 		for _, m := range manifests {
 			for _, api := range m.APIs {
-				tools = append(tools, map[string]interface{}{
+				tool := map[string]interface{}{
 					"name":        fmt.Sprintf("%s.%s", m.Name, api.Name),
 					"description": api.Description,
-					"plugin":      m.Name,
-					"api":         api.Name,
-					"method":      api.Method,
-					"path":        api.Path,
-				})
+					"inputSchema": map[string]interface{}{
+						"type":       "object",
+						"properties": map[string]interface{}{},
+					},
+				}
+				tools = append(tools, tool)
 			}
 		}
 

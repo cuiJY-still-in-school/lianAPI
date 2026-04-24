@@ -341,7 +341,7 @@ func connectOpenClaw() {
 	openclawDir := os.Getenv("HOME") + "/.openclaw/skills"
 	openclawCfg := os.Getenv("HOME") + "/.openclaw/openclaw.json"
 	lianSkillDir := os.Getenv("HOME") + "/.lian/skills"
-	lianSkillSrc := os.Getenv("HOME") + "/.lianAPI/skills/lian-api"
+	lianSkillSrc := os.Getenv("HOME") + "/.lian/skills/lian-api"
 
 	if _, err := os.Stat(openclawDir); os.IsNotExist(err) {
 		fmt.Printf("  %sERROR%s: OpenClaw not found at %s\n", red, reset, openclawDir)
@@ -354,10 +354,19 @@ func connectOpenClaw() {
 		return
 	}
 
+	lianBin, _ := os.Executable()
+	lianDir := filepath.Dir(lianBin)
+	projectSkillSrc := lianDir + "/skills/lian-api"
+
+	if _, err := os.Stat(projectSkillSrc); err == nil {
+		os.Symlink(projectSkillSrc, lianSkillSrc)
+	} else {
+		fmt.Printf("  %sWARN%s: Skill source not found at %s\n", yellow, reset, projectSkillSrc)
+	}
+
 	targetDir := openclawDir + "/lian-api"
 	if err := os.Remove(targetDir); err != nil && !os.IsNotExist(err) {
 		fmt.Printf("  %sERROR%s: Failed to remove old link: %v\n", red, reset, err)
-		return
 	}
 
 	if err := os.Symlink(lianSkillSrc, targetDir); err != nil {
@@ -369,6 +378,8 @@ func connectOpenClaw() {
 	cfgData, err := os.ReadFile(openclawCfg)
 	if err == nil {
 		json.Unmarshal(cfgData, &cfg)
+	} else {
+		cfg = make(map[string]interface{})
 	}
 
 	skills, ok := cfg["skills"].(map[string]interface{})
@@ -395,8 +406,6 @@ func connectOpenClaw() {
 
 func connectOpenCode() {
 	opencodeDir := os.Getenv("HOME") + "/.opencode"
-	configDir := os.Getenv("HOME") + "/.config/opencode"
-	configFile := filepath.Join(configDir, "opencode.json")
 
 	if _, err := os.Stat(opencodeDir); os.IsNotExist(err) {
 		fmt.Printf("  %sERROR%s: OpenCode not found at %s\n", red, reset, opencodeDir)
@@ -409,17 +418,28 @@ func connectOpenCode() {
 		lianBin = "lian"
 	}
 
-	config := map[string]interface{}{
-		"mcp": map[string]interface{}{
-			"servers": map[string]interface{}{
-				"lian": map[string]interface{}{
-					"type":        "local",
-					"command":     []string{lianBin, "mcp"},
-					"environment": map[string]string{},
-					"enabled":     true,
-				},
-			},
-		},
+	home, _ := os.UserHomeDir()
+	configDir := filepath.Join(home, ".config", "opencode")
+	configFile := filepath.Join(configDir, "opencode.json")
+
+	mcpConfig := map[string]interface{}{
+		"type":        "local",
+		"command":     []string{lianBin, "mcp"},
+		"environment": map[string]string{},
+		"enabled":     true,
+	}
+
+	var existingConfig map[string]interface{}
+	if data, err := os.ReadFile(configFile); err == nil {
+		json.Unmarshal(data, &existingConfig)
+	}
+
+	if existingConfig == nil {
+		existingConfig = map[string]interface{}{}
+	}
+
+	existingConfig["mcp"] = map[string]interface{}{
+		"lian": mcpConfig,
 	}
 
 	if err := os.MkdirAll(configDir, 0755); err != nil {
@@ -427,7 +447,7 @@ func connectOpenCode() {
 		return
 	}
 
-	data, _ := json.MarshalIndent(config, "", "  ")
+	data, _ := json.MarshalIndent(existingConfig, "", "  ")
 	if err := os.WriteFile(configFile, data, 0644); err != nil {
 		fmt.Printf("  %sERROR%s: Failed to write config: %v\n", red, reset, err)
 		return
@@ -438,7 +458,12 @@ func connectOpenCode() {
 	fmt.Printf("  MCP server configured at: %s%s%s\n", cyan, configFile, reset)
 	fmt.Println()
 	fmt.Println("  Run 'opencode mcp list' to verify.")
-	fmt.Println("  Or restart OpenCode to use lianAPI tools.")
+	fmt.Println()
+	fmt.Println("  Tools available:")
+	fmt.Println("    - quicksudo.Execute  (run sudo commands)")
+	fmt.Println("    - quicksudo.VerifyKey")
+	fmt.Println("    - quicksudo.Config")
+	fmt.Println("    - my-weather.Echo")
 }
 
 func handleMCP() {
