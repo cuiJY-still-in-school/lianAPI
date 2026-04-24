@@ -161,7 +161,26 @@ Provider API keys can be set via environment variables or in the config file.
 
 ## Plugin Development
 
-Create a plugin at `~/.lian/plugins/<name>/`:
+Create and share your own plugins! See the [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md) for full documentation.
+
+```bash
+# Create a new plugin
+lian plugin create my-api "My custom API"
+
+# Install from directory
+lian plugin install ./my-plugin
+```
+
+### Plugin Structure
+
+```
+~/.lian/plugins/<name>/
+├── plugin.json      # Plugin manifest
+├── handler.py       # Handler script (Python/JS/Shell/Go)
+└── requirements.txt # Optional dependencies
+```
+
+### Quick Example
 
 ```json
 {
@@ -180,6 +199,13 @@ Create a plugin at `~/.lian/plugins/<name>/`:
   ]
 }
 ```
+
+### Publishing Plugins
+
+Submit to community repository:
+1. Fork [apiproviders](https://github.com/cuiJY-still-in-school/apiproviders)
+2. Add your plugin JSON and handler
+3. Submit a pull request
 
 ## Built-in Plugins
 
@@ -230,3 +256,12 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 - [GitHub Repository](https://github.com/cuiJY-still-in-school/lianAPI)
 - [Provider Definitions](https://github.com/cuiJY-still-in-school/apiproviders)
 - [Releases](https://github.com/cuiJY-still-in-school/lianAPI/releases)
+- [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md)
+
+## Feedback & Support
+
+We welcome feedback, bug reports, and plugin submissions!
+
+- **GitHub Issues**: [Open an issue](https://github.com/cuiJY-still-in-school/lianAPI/issues)
+- **Email**: 13263101819@163.com
+- **Email**: shortsubjayfire@gmail.com
